@@ -524,10 +524,10 @@ fn a_blink_loses_to_open_eyes() {
             .collect()
     };
     let blink = reasons(ids[0]);
-    assert_eq!(blink[0], "info: Ranked 2 of 2 in its series");
-    assert!(blink.contains(&"bad: The best photo of the series has open eyes".to_owned()));
-    assert!(blink.contains(&"bad: Eyes closed: the score is halved".to_owned()));
-    assert_eq!(reasons(ids[1])[0], "good: Best of its series of 2");
+    assert_eq!(blink[0], "info: 本组第 2 名（共 2 张）");
+    assert!(blink.contains(&"bad: 本组最佳照片中，人物睁着眼".to_owned()));
+    assert!(blink.contains(&"bad: 有人闭眼，得分减半".to_owned()));
+    assert_eq!(reasons(ids[1])[0], "good: 本组最佳（共 2 张）");
 }
 
 #[test]
@@ -750,7 +750,7 @@ fn picks_and_rejects_teach_the_aesthetic_score_your_taste() {
         r["text"]
             .as_str()
             .unwrap()
-            .starts_with("Like the photos you pick")
+            .starts_with("与常留下的照片相似")
     }));
 
     // With no weight on the personal score, only the general one counts.

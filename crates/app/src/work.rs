@@ -73,38 +73,38 @@ impl Latest {
             && (p.queued > 0 || p.active.is_some())
         {
             let done = p.imported + p.duplicates + p.failed;
-            return Some(format!("Importing {done} of {}", done + p.queued));
+            return Some(format!("正在导入 {done} / {}", done + p.queued));
         }
         if let Some(p) = &self.pipeline
             && p.paused.is_none()
             && p.scanning
         {
-            return Some("Scanning import folders".into());
+            return Some("正在扫描导入文件夹".into());
         }
         if let Some(o) = &self.originals
             && o.state == OriginalsState::Running
         {
-            return Some(format!("Deleting originals: {} of {}", o.done, o.total));
+            return Some(format!("正在删除原文件 {} / {}", o.done, o.total));
         }
         if let Some(r) = &self.reject_delete
             && r.state == RejectDeleteState::Running
         {
-            return Some(format!("Deleting rejects: {} of {}", r.done, r.total));
+            return Some(format!("正在删除已排除的照片 {} / {}", r.done, r.total));
         }
         if let Some(e) = &self.export
             && e.state == ExportState::Running
         {
-            return Some(format!("Exporting {} of {}", e.done, e.total));
+            return Some(format!("正在导出 {} / {}", e.done, e.total));
         }
         if let Some((_, name)) = self.downloads.first() {
-            return Some(format!("Downloading {name}"));
+            return Some(format!("正在下载 {name}"));
         }
         if let Some(a) = &self.analysis
             && a.running
             && a.paused.is_none()
             && a.analyzed < a.total
         {
-            return Some(format!("Analyzing {} of {}", a.analyzed, a.total));
+            return Some(format!("正在分析 {} / {}", a.analyzed, a.total));
         }
         if let Some(c) = &self.critique
             && c.enabled
@@ -112,7 +112,7 @@ impl Latest {
             && c.paused.is_none()
         {
             let done = c.critiqued;
-            return Some(format!("Critiquing {done} of {}", c.total));
+            return Some(format!("正在评片 {done} / {}", c.total));
         }
         None
     }
@@ -178,15 +178,15 @@ mod tests {
         let cases = [
             (
                 AppEvent::PipelineProgress(pipeline(780, 120)),
-                "Importing 120 of 900",
+                "正在导入 120 / 900",
             ),
             (
                 AppEvent::AnalysisProgress(analysis(true, 4, 10)),
-                "Analyzing 4 of 10",
+                "正在分析 4 / 10",
             ),
             (
                 AppEvent::ModelProgress(model(ModelState::Downloading)),
-                "Downloading CLIP",
+                "正在下载 CLIP",
             ),
         ];
         for (event, line) in cases {
@@ -204,7 +204,7 @@ mod tests {
         ]);
         assert!(t.busy());
         t.observe(&AppEvent::PipelineProgress(pipeline(0, 2)));
-        assert_eq!(t.summary().as_deref(), Some("Analyzing 1 of 3"));
+        assert_eq!(t.summary().as_deref(), Some("正在分析 1 / 3"));
         t.observe(&AppEvent::AnalysisProgress(analysis(false, 3, 3)));
         assert!(!t.busy());
     }
@@ -229,7 +229,7 @@ mod tests {
             stage: JobStage::Copying,
         });
         let t = seen(&[AppEvent::PipelineProgress(p)]);
-        assert_eq!(t.summary().as_deref(), Some("Importing 4 of 4"));
+        assert_eq!(t.summary().as_deref(), Some("正在导入 4 / 4"));
     }
 
     #[test]
@@ -238,6 +238,6 @@ mod tests {
             AppEvent::AnalysisProgress(analysis(true, 1, 3)),
             AppEvent::PipelineProgress(pipeline(1, 1)),
         ]);
-        assert_eq!(t.summary().as_deref(), Some("Importing 1 of 2"));
+        assert_eq!(t.summary().as_deref(), Some("正在导入 1 / 2"));
     }
 }

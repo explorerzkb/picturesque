@@ -24,8 +24,8 @@ pub struct Tray {
 impl Tray {
     pub fn create(app: &AppHandle, work: Arc<WorkTracker>) -> tauri::Result<Self> {
         let status = MenuItem::with_id(app, "status", IDLE, false, None::<&str>)?;
-        let show = MenuItem::with_id(app, "show", "Show Picturesque", true, None::<&str>)?;
-        let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+        let show = MenuItem::with_id(app, "show", "打开 Picturesque", true, None::<&str>)?;
+        let quit = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
         let menu = Menu::with_items(
             app,
             &[&status, &PredefinedMenuItem::separator(app)?, &show, &quit],

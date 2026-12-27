@@ -87,35 +87,29 @@ pub fn reasons(photo: Signals<'_>, series: Option<SeriesPlace<'_>>) -> Vec<Reaso
             out.push(reason(
                 Tone::Good,
                 if place.best_chosen {
-                    format!("You chose it as the best of its series of {}", place.size)
+                    format!("你选的本组最佳（共 {} 张）", place.size)
                 } else {
-                    format!("Best of its series of {}", place.size)
+                    format!("本组最佳（共 {} 张）", place.size)
                 },
             ));
         } else {
             out.push(reason(
                 Tone::Info,
-                format!("Ranked {} of {} in its series", place.rank, place.size),
+                format!("本组第 {} 名（共 {} 张）", place.rank, place.size),
             ));
             let best = place.best;
             if eyes_closed(&photo) == Some(true) && eyes_closed(&best) == Some(false) {
-                out.push(reason(
-                    Tone::Bad,
-                    "The best photo of the series has open eyes",
-                ));
+                out.push(reason(Tone::Bad, "本组最佳照片中，人物睁着眼"));
             }
             if let (Some(q), Some(b)) = (photo.quality, best.quality)
                 && b.sharpness > q.sharpness + 0.1
             {
-                out.push(reason(Tone::Bad, "The best photo of the series is sharper"));
+                out.push(reason(Tone::Bad, "本组最佳更清晰"));
             }
             if let (Some(a), Some(b)) = (photo.aesthetic, best.aesthetic)
                 && b.score > a.score + 0.1
             {
-                out.push(reason(
-                    Tone::Bad,
-                    "The best photo of the series looks better",
-                ));
+                out.push(reason(Tone::Bad, "本组最佳的美感评分更高"));
             }
         }
     }
@@ -124,22 +118,22 @@ pub fn reasons(photo: Signals<'_>, series: Option<SeriesPlace<'_>>) -> Vec<Reaso
             Some(true) if face.blinking > 1 => out.push(reason(
                 Tone::Bad,
                 format!(
-                    "Eyes closed ({} of {} people): the score is lowered to {}",
+                    "{1} 人中有 {0} 人闭眼，得分降至原来的 {2}",
                     face.blinking,
                     face.judged,
                     percent(face.eyes_factor())
                 ),
             )),
-            Some(true) => out.push(reason(Tone::Bad, "Eyes closed: the score is halved")),
-            Some(false) => out.push(reason(Tone::Good, "Eyes open")),
+            Some(true) => out.push(reason(Tone::Bad, "有人闭眼，得分减半")),
+            Some(false) => out.push(reason(Tone::Good, "未检测到闭眼")),
             None => {}
         }
         if face.sharpness >= 0.7 {
-            out.push(reason(Tone::Good, "Face in focus"));
+            out.push(reason(Tone::Good, "人脸对焦准确"));
         } else if face.sharpness <= 0.35 {
             out.push(reason(
                 Tone::Bad,
-                format!("Face is soft ({})", percent(face.sharpness)),
+                format!("人脸不够清晰（清晰度 {}）", percent(face.sharpness)),
             ));
         }
     }
@@ -147,33 +141,30 @@ pub fn reasons(photo: Signals<'_>, series: Option<SeriesPlace<'_>>) -> Vec<Reaso
         if q.sharpness >= 0.7 {
             out.push(reason(
                 Tone::Good,
-                format!("Sharp ({})", percent(q.sharpness)),
+                format!("画面清晰（清晰度 {}）", percent(q.sharpness)),
             ));
         } else if q.sharpness <= 0.35 {
             out.push(reason(
                 Tone::Bad,
-                format!(
-                    "Blurry or out of focus (sharpness {})",
-                    percent(q.sharpness)
-                ),
+                format!("画面模糊或失焦（清晰度 {}）", percent(q.sharpness)),
             ));
         }
         if q.exposure >= 0.85 {
-            out.push(reason(Tone::Good, "Well exposed"));
+            out.push(reason(Tone::Good, "曝光合适"));
         } else if q.exposure < 0.6 {
             out.push(reason(
                 Tone::Bad,
                 if q.highlights_clipped > q.shadows_clipped {
-                    "Overexposed: bright areas are blown out"
+                    "曝光过度，高光细节丢失"
                 } else {
-                    "Underexposed: dark areas lose detail"
+                    "曝光不足，暗部细节丢失"
                 },
             ));
         }
         if q.noise < 0.4 {
             out.push(reason(
                 Tone::Bad,
-                format!("Noisy (low noise {})", percent(q.noise)),
+                format!("噪点较多（纯净度 {}）", percent(q.noise)),
             ));
         }
     }
@@ -181,12 +172,12 @@ pub fn reasons(photo: Signals<'_>, series: Option<SeriesPlace<'_>>) -> Vec<Reaso
         if a.score >= 0.6 {
             out.push(reason(
                 Tone::Good,
-                format!("Looks appealing (aesthetic {})", percent(a.score)),
+                format!("美感评分较高（{}）", percent(a.score)),
             ));
         } else if a.score <= 0.25 {
             out.push(reason(
                 Tone::Bad,
-                format!("Looks plain (aesthetic {})", percent(a.score)),
+                format!("美感评分较低（{}）", percent(a.score)),
             ));
         }
     }
@@ -194,12 +185,12 @@ pub fn reasons(photo: Signals<'_>, series: Option<SeriesPlace<'_>>) -> Vec<Reaso
         if t >= 0.7 {
             out.push(reason(
                 Tone::Good,
-                format!("Like the photos you pick (your taste {})", percent(t)),
+                format!("与常留下的照片相似（偏好评分 {}）", percent(t)),
             ));
         } else if t <= 0.3 {
             out.push(reason(
                 Tone::Bad,
-                format!("Like the photos you reject (your taste {})", percent(t)),
+                format!("与常排除的照片相似（偏好评分 {}）", percent(t)),
             ));
         }
     }
@@ -208,7 +199,7 @@ pub fn reasons(photo: Signals<'_>, series: Option<SeriesPlace<'_>>) -> Vec<Reaso
             out.push(reason(
                 Tone::Good,
                 format!(
-                    "The critic ranks it among your best (top {}%)",
+                    "评片得分排在图库前 {}%",
                     (((1.0 - c) * 100.0).round() as i32).max(1)
                 ),
             ));
@@ -216,7 +207,7 @@ pub fn reasons(photo: Signals<'_>, series: Option<SeriesPlace<'_>>) -> Vec<Reaso
             out.push(reason(
                 Tone::Bad,
                 format!(
-                    "The critic ranks it below most of your photos (bottom {}%)",
+                    "评片得分排在图库后 {}%",
                     ((c * 100.0).round() as i32).max(1)
                 ),
             ));
@@ -226,7 +217,7 @@ pub fn reasons(photo: Signals<'_>, series: Option<SeriesPlace<'_>>) -> Vec<Reaso
         out.push(reason(
             Tone::Info,
             format!(
-                "Rated as a RAW file: the critic's {} is raised toward the {} it could reach after editing",
+                "RAW 原片得分 {}，后期处理后预计可达 {} 分。已按后期潜力加分。",
                 rating(rated),
                 rating(potential)
             ),
@@ -275,15 +266,11 @@ mod tests {
             (None, None),
             (
                 Some((6.0, 8.0)),
-                Some(
-                    "Rated as a RAW file: the critic's 6 is raised toward the 8 it could reach after editing",
-                ),
+                Some("RAW 原片得分 6，后期处理后预计可达 8 分。已按后期潜力加分。"),
             ),
             (
                 Some((6.5, 8.0)),
-                Some(
-                    "Rated as a RAW file: the critic's 6.5 is raised toward the 8 it could reach after editing",
-                ),
+                Some("RAW 原片得分 6.5，后期处理后预计可达 8 分。已按后期潜力加分。"),
             ),
         ];
         for (lift, expected) in cases {
@@ -330,14 +317,14 @@ mod tests {
         assert_eq!(
             texts(&r),
             [
-                (Tone::Good, "Best of its series of 4"),
-                (Tone::Good, "Eyes open"),
-                (Tone::Good, "Face in focus"),
-                (Tone::Good, "Sharp (90%)"),
-                (Tone::Good, "Well exposed"),
-                (Tone::Good, "Looks appealing (aesthetic 72%)"),
-                (Tone::Good, "Like the photos you pick (your taste 81%)"),
-                (Tone::Good, "The critic ranks it among your best (top 7%)"),
+                (Tone::Good, "本组最佳（共 4 张）"),
+                (Tone::Good, "未检测到闭眼"),
+                (Tone::Good, "人脸对焦准确"),
+                (Tone::Good, "画面清晰（清晰度 90%）"),
+                (Tone::Good, "曝光合适"),
+                (Tone::Good, "美感评分较高（72%）"),
+                (Tone::Good, "与常留下的照片相似（偏好评分 81%）"),
+                (Tone::Good, "评片得分排在图库前 7%"),
             ]
         );
     }
@@ -383,21 +370,18 @@ mod tests {
         assert_eq!(
             texts(&r),
             [
-                (Tone::Info, "Ranked 3 of 5 in its series"),
-                (Tone::Bad, "The best photo of the series has open eyes"),
-                (Tone::Bad, "The best photo of the series is sharper"),
-                (Tone::Bad, "The best photo of the series looks better"),
-                (Tone::Bad, "Eyes closed: the score is halved"),
-                (Tone::Bad, "Face is soft (30%)"),
-                (Tone::Bad, "Blurry or out of focus (sharpness 20%)"),
-                (Tone::Bad, "Overexposed: bright areas are blown out"),
-                (Tone::Bad, "Noisy (low noise 30%)"),
-                (Tone::Bad, "Looks plain (aesthetic 20%)"),
-                (Tone::Bad, "Like the photos you reject (your taste 12%)"),
-                (
-                    Tone::Bad,
-                    "The critic ranks it below most of your photos (bottom 4%)",
-                ),
+                (Tone::Info, "本组第 3 名（共 5 张）"),
+                (Tone::Bad, "本组最佳照片中，人物睁着眼"),
+                (Tone::Bad, "本组最佳更清晰"),
+                (Tone::Bad, "本组最佳的美感评分更高"),
+                (Tone::Bad, "有人闭眼，得分减半"),
+                (Tone::Bad, "人脸不够清晰（清晰度 30%）"),
+                (Tone::Bad, "画面模糊或失焦（清晰度 20%）"),
+                (Tone::Bad, "曝光过度，高光细节丢失"),
+                (Tone::Bad, "噪点较多（纯净度 30%）"),
+                (Tone::Bad, "美感评分较低（20%）"),
+                (Tone::Bad, "与常排除的照片相似（偏好评分 12%）"),
+                (Tone::Bad, "评片得分排在图库后 4%",),
             ]
         );
     }
@@ -426,10 +410,7 @@ mod tests {
                 best: Signals::default(),
             }),
         );
-        assert_eq!(
-            texts(&chosen),
-            [(Tone::Good, "You chose it as the best of its series of 3")]
-        );
+        assert_eq!(texts(&chosen), [(Tone::Good, "你选的本组最佳（共 3 张）")]);
     }
 
     #[test]
@@ -451,11 +432,8 @@ mod tests {
         assert_eq!(
             texts(&r),
             [
-                (
-                    Tone::Bad,
-                    "Eyes closed (2 of 3 people): the score is lowered to 42%"
-                ),
-                (Tone::Good, "Face in focus"),
+                (Tone::Bad, "3 人中有 2 人闭眼，得分降至原来的 42%"),
+                (Tone::Good, "人脸对焦准确"),
             ]
         );
     }

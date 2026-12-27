@@ -20,7 +20,16 @@ pub fn presets() -> Vec<TemplatePresetView> {
         .iter()
         .map(|p| TemplatePresetView {
             id: p.id.into(),
-            label: p.label.into(),
+            label: match p.id {
+                "date" => "按日期",
+                "date_place" => "按日期和地点",
+                "month" => "按月份",
+                "country_date" => "先按国家或地区，再按日期",
+                "camera" => "按日期和相机",
+                "renamed" => "按拍摄时间重命名",
+                _ => p.label,
+            }
+            .into(),
             template: p.template.into(),
         })
         .collect()
@@ -38,7 +47,7 @@ pub struct PreviewTemplateArgs {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[ts(export)]
 pub struct TemplateExample {
-    /// What the sample photo is, for example "RAW+JPEG taken in Lisbon".
+    /// What the sample photo is, for example "里斯本拍摄的 RAW 和 JPEG".
     pub description: String,
     /// Resulting paths, `/`-separated, relative to the library folder.
     pub paths: Vec<String>,
@@ -74,7 +83,7 @@ pub fn preview(template: &str) -> TemplatePreview {
     let phone = Camera::new("Apple", "iPhone 15 Pro");
     let samples: [(&str, TemplateValues<'_>, &[&str]); 3] = [
         (
-            "RAW+JPEG taken in Lisbon",
+            "里斯本拍摄的 RAW 和 JPEG",
             TemplateValues {
                 captured_at: time("2026-10-12 14:30:05"),
                 place: Some(&lisbon),
@@ -86,7 +95,7 @@ pub fn preview(template: &str) -> TemplatePreview {
             &["CR3", "JPG"],
         ),
         (
-            "Phone photo without location",
+            "未记录位置的手机照片",
             TemplateValues {
                 captured_at: time("2025-07-04 09:15:00"),
                 camera: Some(&phone),
@@ -97,7 +106,7 @@ pub fn preview(template: &str) -> TemplatePreview {
             &["HEIC"],
         ),
         (
-            "Scan with no date",
+            "没有日期的扫描件",
             TemplateValues {
                 original_name: "scan_003",
                 seq: Some(3),
